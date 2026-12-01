@@ -11,7 +11,7 @@
 # plus room for the KV cache (the model uses MLA, ~22.5 KiB per token). Examples:
 #   one node, 2+ GPUs of 80 GB    TP=<gpus> PP=1        (this script's default: TP = GPUs on the node)
 #   two nodes, one 96 GB GPU each TP=1 PP=2             (needs a ray cluster across the nodes, see
-#                                                        serve_vista_pp2.slurm, which does it for Slurm)
+#                                                        serve_pp2.slurm, which does it for Slurm)
 # Pipeline-parallel (PP) across nodes is preferred over tensor-parallel (TP) when GPUs are on
 # different machines: PP only passes activations between stages, TP all-reduces every layer.
 #
@@ -38,7 +38,7 @@ if command -v nvidia-smi >/dev/null 2>&1; then
   NEED_MIB=$((130 * 1024))   # ~112 GB weights + a little KV; PP spans nodes, so this counts this node only
   if [ "$PP" -le 1 ] && [ "$TOTAL_MIB" -lt "$NEED_MIB" ]; then
     echo "warning: this node has $((TOTAL_MIB / 1024)) GiB of GPU memory in total; the FP8 weights alone are ~112 GB." >&2
-    echo "         Use PP=2 across two nodes (serve_vista_pp2.slurm) or a node with more GPU memory." >&2
+    echo "         Use PP=2 across two nodes (serve_pp2.slurm) or a node with more GPU memory." >&2
   fi
 fi
 

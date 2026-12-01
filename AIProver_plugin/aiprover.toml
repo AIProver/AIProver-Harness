@@ -7,25 +7,26 @@
 # ---- WHERE THE MODEL IS ------------------------------------------------------
 # The machine you SSH into (IP or hostname) and the model's address as seen FROM it.
 #
-# CURRENT SERVER (2026-09-21): vLLM job 1011285 on TACC Vista, until ~2026-09-23 08:13 CDT
-#   SSH into  vista.tacc.utexas.edu  (129.114.63.161)      <- the login node
-#   model at  c613-081               (129.114.17.176) : 8055   <- compute node, reachable
-#             only from inside TACC, which is why the SSH hop is needed.
-mode = "direct"   # 2026-09-22: via ~/leanstral_lb.py (127.0.0.1:18600) balancing both Vista servers; was "ssh"
-ssh_host = "vista.tacc.utexas.edu"
-ssh_user = "pjana"
+# mode = "direct": the model server answers at api_base from this machine (no SSH).
+# mode = "ssh":    the model runs on a host reachable only through ssh_host, as on a cluster
+#                  whose compute nodes are reachable only from the login node; the harness
+#                  opens a tunnel from local_port to remote_host:remote_port through ssh_host.
+mode = "direct"
+ssh_host = ""                     # e.g. "login.cluster.example.org" or an ~/.ssh/config alias
+ssh_user = ""                     # empty: the user that ~/.ssh/config names, else yours
 ssh_port = 22
-remote_host = "c613-081"          # "127.0.0.1" if vLLM runs on ssh_host itself
-remote_port = 8055
+remote_host = ""                  # the node running vLLM; "127.0.0.1" if it runs on ssh_host
+remote_port = 8041
 
 # OPTIONAL auto-follow: a file ON ssh_host that the vLLM job writes when it is up
 # (`node=<n> port=<p> job=<id>`). When readable it WINS over remote_host/remote_port, so a server
 # restarted on another node is followed with no edit; when unreadable the fixed address is used.
-server_handoff = "/scratch/11428/pjana/servers/leanstral_step1_d.txt"
+server_handoff = ""               # e.g. "/scratch/<user>/servers/aiprover.txt"
 
-# TACC needs MFA, which no script can answer: open ONE ssh master by hand (see README) and name
-# its socket here; every tunnel rides it without prompting. Empty = plain key-based ssh.
-control_socket = "~/.ssh/vista.sock"
+# A cluster that requires MFA cannot be answered by a script: open ONE ssh master by hand (see
+# README) and name its socket here; every tunnel rides it without prompting. Empty = plain
+# key-based ssh.
+control_socket = ""               # e.g. "~/.ssh/cluster.sock"
 # Extra ssh arguments, e.g. ["-i", "~/.ssh/id_ed25519"].
 ssh_options = []
 
@@ -33,7 +34,7 @@ ssh_options = []
 local_port = 18555
 
 # mode = "direct" only: the server is already reachable at api_base (no SSH).
-api_base = "http://127.0.0.1:18601/v1"
+api_base = "http://127.0.0.1:8041/v1"
 api_key = "EMPTY"
 # Served model name; empty = the first id /v1/models reports.
 model = ""

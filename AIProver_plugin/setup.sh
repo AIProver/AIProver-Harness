@@ -57,7 +57,7 @@ step_elan() {
   say "elan + $LEAN_TOOLCHAIN"
   export ELAN_HOME="$AIP_ELAN_HOME"
   if [ ! -x "$ELAN_HOME/bin/elan" ]; then
-    curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+    curl -sSfL https://raw.githubusercontent.com/leanprover/elan/v4.2.4/elan-init.sh \
       | sh -s -- -y --default-toolchain none --no-modify-path
   fi
   local tc="$ELAN_HOME/toolchains/${LEAN_TOOLCHAIN//\//--}"; tc="${tc//:/---}"

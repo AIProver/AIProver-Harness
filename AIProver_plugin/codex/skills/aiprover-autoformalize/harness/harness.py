@@ -108,7 +108,7 @@ MODEL = {
 UPSTREAM = {"package": "mistral-vibe", "version": "2.24.2",
             "file": "vibe/core/prompts/lean.md", "sha256_16": "20bcaaf5b581daa0"}
 VIBE_SITE = Path(os.environ.get(
-    "VIBE_SITE", "/work2/11428/pjana/stampede3/vibe_env/lib/python3.12/site-packages"))
+    "VIBE_SITE", "/unset/vibe_env/lib/python3.12/site-packages"))
 # Invoked as a MODULE, not via its console script. `mcp_env/bin/lean-lsp-mcp` carries the
 # shebang `#!/work2/.../mcp_env/bin/python3`, a host path that does not exist inside the
 # container -- and Linux reports a missing shebang interpreter as ENOENT on the SCRIPT, so it
@@ -116,7 +116,7 @@ VIBE_SITE = Path(os.environ.get(
 # fine. `python3 -m lean_lsp_mcp` uses the image's interpreter and the mounted site-packages.
 MCP_PY = os.environ.get("LEAN_MCP_PY", "python3")
 MCP_SITE = os.environ.get("LEAN_MCP_SITE",
-                          "/work2/11428/pjana/stampede3/mcp_env/lib/python3.12/site-packages")
+                          "/unset/mcp_env/lib/python3.12/site-packages")
 
 COMPILE_TIMEOUT = int(os.environ.get("AGENT_COMPILE_TIMEOUT", "600"))
 
@@ -3387,15 +3387,14 @@ def grade(*, events: list, history_len: int, agent_error: str | None,
 # WORKERS may need to be lower than for the old harness. Mathlib itself is NOT duplicated:
 # it is a read-only mount shared through the page cache.
 # ===========================================================================
-SIF = os.environ.get("AGENT_SIF", "/scratch/11428/pjana/py312.sif")
+SIF = os.environ.get("AGENT_SIF", "/unset/py312.sif")
 HOST_MATHLIB = os.environ.get(
     "AGENT_MATHLIB_HOST",
-    "/work2/11428/pjana/stampede3/autoformalization-jtemb/tmpFolder/"
-    "8d9a729d-dec6-452d-bb90-d63be139ee52/TmpProjDir")
+    "/unset/lean_project")
 HOST_ELAN = os.environ.get("AGENT_ELAN_HOST", str(Path.home() / ".elan"))
 HOST_VIBE = os.environ.get("AGENT_VIBE_HOST",
-                           "/work2/11428/pjana/stampede3/vibe_env")
-HOST_MCP = os.environ.get("AGENT_MCP_HOST", "/work2/11428/pjana/stampede3/mcp_env")
+                           "/unset/vibe_env")
+HOST_MCP = os.environ.get("AGENT_MCP_HOST", "/unset/mcp_env")
 
 
 def container_cmd(workspace: Path, api_base: str, extra: list[str] | None = None) -> list[str]:

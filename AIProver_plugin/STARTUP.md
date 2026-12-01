@@ -81,30 +81,30 @@ ls -l ~/.agents/skills/aiprover-autoformalize       # -> AIProver_plugin/codex/s
 ## 2. The model endpoint (`[endpoint]` in `aiprover.toml`)
 
 Starting the server itself: `serve/serve_aiprover.sh /path/to/aiprover_model` (or
-`serve/serve_vista_pp2.slurm` on Slurm); the flags it uses are the ones the harness needs.
+`serve/serve_pp2.slurm` on Slurm); the flags it uses are the ones the harness needs.
 
 The CLI opens the SSH tunnel itself, checks it on every call, and re-opens it if it drops.
 Nothing needs to stay running. Pick the setup that matches where the model is served:
 
-**(A) A cluster (TACC Vista/Stampede3): SSH to the login node, model on a compute node.**
+**(A) A cluster: SSH to the login node, model on a compute node.**
 Compute nodes are not reachable from outside, and the node changes with every job. So give the
 login host plus the handoff file the vLLM job writes (`node=<n> port=<p> job=<id>`). The tunnel
 reads it fresh each time it opens, so a server that moves is followed automatically.
 ```toml
 mode = "ssh"
-ssh_host = "vista.tacc.utexas.edu"      # or an ~/.ssh/config alias
+ssh_host = "<login host>"               # or an ~/.ssh/config alias
 ssh_user = "<you>"
-control_socket = "~/.ssh/vista.sock"    # TACC requires MFA: see below
-server_handoff = "/scratch/11428/pjana/servers/leanstral_step1_d.txt"
+control_socket = "~/.ssh/cluster.sock"  # a host that requires MFA: see below
+server_handoff = "<file on the login host>"
 local_port = 18555
 ```
 MFA cannot be answered by a script, so open ONE ControlMaster by hand. After that, every tunnel
 and handoff read rides it with no prompt:
 ```bash
-ssh -fNM -S ~/.ssh/vista.sock -o ServerAliveInterval=30 <you>@vista.tacc.utexas.edu   # type password + MFA once
-ssh -S ~/.ssh/vista.sock -O check vista.tacc.utexas.edu                                # "Master running"
+ssh -fNM -S ~/.ssh/cluster.sock -o ServerAliveInterval=30 <you>@<login host>   # type password + MFA once
+ssh -S ~/.ssh/cluster.sock -O check <login host>                                # "Master running"
 ```
-This works from any machine, inside or outside TACC. If the socket dies, `doctor` says so and
+This works from any machine, inside or outside the cluster. If the socket dies, `doctor` says so and
 prints this command.
 
 **(B) A server you can SSH to directly (model on that machine): just IP + port.**
@@ -132,7 +132,7 @@ calling and reasoning enabled, at the full context length:
 --tool-call-parser mistral --enable-auto-tool-choice --reasoning-parser mistral
 --max-model-len 1048576          [--served-model-name <name>  -> [endpoint].model]
 ```
-The proven recipe for the official fp8 Leanstral is `~/leanstral_vista_vllm.slurm` on Vista
+The proven recipe for the official fp8 Leanstral is `serve/serve_pp2.slurm`
 (2 GH200 nodes, pipeline-parallel 2, about 270 s cold start; the handoff file is written only
 once `/v1/models` answers). A fine-tuned checkpoint is served the same way from its own path.
 `doctor` checks both that the endpoint answers and that the model actually THINKS at
@@ -215,7 +215,7 @@ then `aiprover check` on the extracted file):
 **Capacity.** `[runtime].max_parallel` caps concurrent AIProver rollouts on this machine,
 across all jobs and agents (a file-lock semaphore). Each holds a Lean server (~1.5 GB) and
 compiles peak at ~5 GB. The model server's KV cache is the other limit: 32 concurrent rollouts
-kept one Vista PP=2 server at 85–95% KV.
+kept one PP=2 server on two GH200 nodes at 85–95% KV.
 
 ## 5. When a check fails
 

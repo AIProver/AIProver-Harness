@@ -47,33 +47,33 @@ serve/serve_aiprover.sh /path/to/aiprover_model     # vLLM with the flags the ha
 ```
 The weights are FP8, ~112 GB, so the GPUs must hold well over that in total. On one node with
 enough GPUs the script is all you need (`TP`, `PP`, `PORT` are environment variables, `DRY_RUN=1`
-prints the command). With one GPU per node (TACC Vista GH200), use pipeline-parallel across two
-nodes instead: `sbatch -A <allocation> --export=ALL,MODEL=...,CONTAINER=...,RAYENV=...
-serve/serve_vista_pp2.slurm` (its header explains the three variables). Either way the server
+prints the command). With one GPU per node (for example GH200 nodes), use pipeline-parallel
+across two nodes instead: `sbatch -A <allocation> --export=ALL,MODEL=...,CONTAINER=...,RAYENV=...
+serve/serve_pp2.slurm` (its header explains the three variables). Either way the server
 answers as `aiprover-model`; step 1 tells the CLI where to find it.
 
-**1. Edit `aiprover.toml`, `[endpoint]`.** The current server:
-
-| | value |
-|---|---|
-| SSH into | `vista.tacc.utexas.edu` (129.114.63.161), user `pjana` |
-| model at | `c613-081` (129.114.17.176), port **8055**: vLLM job 1011285, up until ~2026-09-23 08:13 CDT |
-
+**1. Edit `aiprover.toml`, `[endpoint]`.** A server reachable from this machine needs only
+`mode = "direct"` and its `api_base`:
 ```toml
-ssh_host    = "vista.tacc.utexas.edu"   # the IP/host you SSH into
-ssh_user    = "pjana"
-remote_host = "c613-081"                # where vLLM runs, as seen from ssh_host ("127.0.0.1" = on ssh_host itself)
-remote_port = 8055
-server_handoff = "/scratch/11428/pjana/servers/leanstral_step1_d.txt"   # optional: follows the server if it moves
-control_socket = "~/.ssh/vista.sock"    # TACC needs MFA: see step 2. Empty for plain key-based ssh.
+mode     = "direct"
+api_base = "http://<model host>:8041/v1"
 ```
-The compute node's port is not reachable from outside TACC, which is why the SSH hop exists.
-For a server you can SSH to directly, the whole endpoint is `ssh_host` + `remote_host =
-"127.0.0.1"` + `remote_port`. The tunnel is opened, checked and re-opened automatically.
+A server on a cluster node that only the login node reaches goes through SSH:
+```toml
+mode        = "ssh"
+ssh_host    = "<login host>"            # the host you SSH into, or an ~/.ssh/config alias
+ssh_user    = "<user>"
+remote_host = "<compute node>"          # where vLLM runs, as seen from ssh_host ("127.0.0.1" = on ssh_host itself)
+remote_port = 8041
+server_handoff = "<file on the login host>"   # optional: follows the server if it moves
+control_socket = "~/.ssh/cluster.sock"  # for a host that requires MFA: see step 2. Empty for plain key-based ssh.
+```
+The tunnel is opened, checked and re-opened automatically.
 
-**2. TACC only: open one SSH master by hand** (MFA cannot be scripted). It lasts until you close it:
+**2. Hosts that require MFA only: open one SSH master by hand** (MFA cannot be scripted). It
+lasts until you close it:
 ```bash
-ssh -fNM -S ~/.ssh/vista.sock -o ServerAliveInterval=30 pjana@vista.tacc.utexas.edu
+ssh -fNM -S ~/.ssh/cluster.sock -o ServerAliveInterval=30 <user>@<login host>
 ```
 
 **3. Set up and verify everything:**
@@ -123,7 +123,7 @@ Needs: Linux, Python 3.12, git, curl, ~10 GB disk (Mathlib), `claude` and/or `co
 | `…/SKILL.md` | the procedure: delegate → judge (a)–(d) → decompose → weave → final gate |
 | `…/references/playbook.md` | worked decomposition; AIProver's measured failure modes; the rigor pass; reading `probe`; lemma extraction; search order; tactic rules |
 | `…/harness/` | the champion harness (+ the cslib deltas) and its grader, pinned by sha256 in `MANIFEST.json` |
-| `serve/` | `serve_aiprover.sh` (vLLM with the harness's flags, any node with enough GPUs) and `serve_vista_pp2.slurm` (2-node pipeline-parallel on Slurm) |
+| `serve/` | `serve_aiprover.sh` (vLLM with the harness's flags, any node with enough GPUs) and `serve_pp2.slurm` (2-node pipeline-parallel on Slurm) |
 | `setup/` | lock files for both venvs; the Lean project's exact lakefile/manifest (Mathlib + REPL + cslib pins) |
 | `smoke/step1_smoke.py` | end-to-end: one problem through a real agent, with step1's prompt and answer extraction |
 

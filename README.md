@@ -1,5 +1,12 @@
 # AIProver
 
+This repository is the AIProver harness of the
+[AIProver organization](https://github.com/AIProver), based on
+[PrithwishJana/AIProver](https://github.com/PrithwishJana/AIProver) (branch
+`orchestration-skill-hosting`, commit `ad30da2`) by Prithwish Jana et al., whose history it keeps,
+and released under the same license. The orchestration built on it is
+[AIProver/AIProver](https://github.com/AIProver/AIProver).
+
 <p align="center">
   <a href="https://arxiv.org/abs/2610.05367"><img alt="Paper" src="https://img.shields.io/badge/Paper-arXiv%3A2610.05367-b31b1b.svg"></a>
   <a href="https://jprithwish.github.io/AIProver/"><img alt="Project page" src="https://img.shields.io/badge/Project-Page-1f6feb.svg"></a>
@@ -57,7 +64,7 @@ Follow [`AIProver_plugin/README.md`](AIProver_plugin/README.md) ("Quick start").
 
 1. Start the model server (skip if one is already running): `AIProver_plugin/serve/serve_aiprover.sh
    /path/to/aiprover_model`. It runs vLLM with the exact flags the harness needs; on Slurm
-   clusters with one GPU per node use `serve/serve_vista_pp2.slurm` (see the header of each).
+   clusters with one GPU per node use `serve/serve_pp2.slurm` (see the header of each).
 2. `cd AIProver_plugin` and edit `aiprover.toml`: `[endpoint]` says where the model server is
    (an SSH host and the vLLM port, or a direct `api_base`), `[paths]` where Lean, the venvs and
    ripgrep live or should be built.

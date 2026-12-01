@@ -1559,9 +1559,19 @@ def cmd_slots(cfg: Config, a: argparse.Namespace) -> int:
     return 0
 
 
+# Variables that hold credentials of hosted providers, and tokens. The agent's shell and the Lean
+# tools run without a sandbox, so they receive none (a Leandex key excepted, which the search
+# tool uses); the harness's own model key is set apart as VIBE_LOCAL_API_KEY.
+SECRET_ENV = re.compile(r"(API_KEY|_TOKEN|SECRET|PASSWORD)$|^(ANTHROPIC|OPENAI)_")
+
+
+def without_secrets(env: dict, keep: tuple[str, ...] = ("LEANDEX_", "LEAN_LEANDEX_")) -> dict:
+    return {k: v for k, v in env.items() if k.startswith(keep) or not SECRET_ENV.search(k)}
+
+
 def harness_env(cfg: Config, ws: Path, api: str, model: str) -> dict:
     """The environment the evolution run gave the harness (tools/apptainer-local), on this host."""
-    env = dict(os.environ)
+    env = without_secrets(dict(os.environ))
     elan = cfg.p("elan_home")
     extra_path = [str(elan / "bin")]
     if cfg.rg_dir():
@@ -1644,7 +1654,7 @@ def audit_harness_paths(cfg: Config, ws: Path) -> tuple[bool, str]:
             continue
         if v.startswith("/") and not Path(v).exists():
             bad[k] = v
-        if any(t in v for t in ("/work2/", "/scratch/", "11428")) and not Path(v).exists():
+        if any(t in v for t in ("/work2/", "/scratch/", "/unset/")) and not Path(v).exists():
             bad[k] = v
     return not bad, (f"{len(got)} resolved paths, all local and present" if not bad
                      else f"UNRESOLVED: {bad}")
@@ -2143,7 +2153,7 @@ def cmd_workspace(cfg: Config, a: argparse.Namespace) -> int:
 def cmd_mcp_serve(cfg: Config, a: argparse.Namespace) -> int:
     """exec lean-lsp-mcp over stdio, rooted at the coding agent's scratch project."""
     ws = agent_workspace(cfg)
-    env = dict(os.environ)
+    env = without_secrets(dict(os.environ))
     path = [str(cfg.p("elan_home") / "bin")] + ([cfg.rg_dir()] if cfg.rg_dir() else [])
     env["PATH"] = ":".join(path + [env.get("PATH", "/usr/bin:/bin")])
     env["LEAN_PROJECT_PATH"] = str(ws)
